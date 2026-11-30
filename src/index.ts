@@ -15,6 +15,7 @@ export {
   type CharCounterRenderProps,
 } from '@/components/char-counter-kit';
 export type { EditorValue } from '@/components/plate-types';
+export { editorValueToHtml, htmlToEditorValue } from '@/lib/html-convert';
 export { Editor, EditorContainer, EditorView, type EditorProps } from '@/components/ui/editor';
 export { FixedToolbar } from '@/components/ui/fixed-toolbar';
 export { FixedToolbarButtons } from '@/components/ui/fixed-toolbar-buttons';

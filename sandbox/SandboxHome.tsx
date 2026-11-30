@@ -8,11 +8,13 @@ import { demoValue } from './demo-value';
 type SandboxHomeProps = {
   onOpenFeedCreate: () => void;
   onOpenTablePreview: () => void;
+  onOpenHtmlConvert: () => void;
 };
 
 export function SandboxHome({
   onOpenFeedCreate,
   onOpenTablePreview,
+  onOpenHtmlConvert,
 }: SandboxHomeProps) {
   const [locale, setLocale] = useState<'en' | 'uk'>('uk');
   const [mode, setMode] = useState<'editor' | 'readonly' | 'static'>('editor');
@@ -55,6 +57,23 @@ export function SandboxHome({
           }}
         >
           Open Wide Table Prototype
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenHtmlConvert}
+          style={{
+            border: '1px solid #d4d4d8',
+            borderRadius: 8,
+            background: '#ffffff',
+            cursor: 'pointer',
+            fontSize: 13,
+            fontWeight: 600,
+            marginLeft: 8,
+            padding: '8px 12px',
+          }}
+        >
+          Open HTML Convert
         </button>
       </div>
 
