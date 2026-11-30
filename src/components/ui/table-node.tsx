@@ -168,7 +168,7 @@ function useTableResizeController({
   hoverIndicatorRef,
   marginLeft,
   controlColumnWidth,
-  tablePath,
+  tableElement,
   tableRef,
   wrapperRef,
 }: {
@@ -177,7 +177,7 @@ function useTableResizeController({
   hoverIndicatorRef: React.RefObject<HTMLDivElement | null>;
   marginLeft: number;
   controlColumnWidth: number;
-  tablePath: number[];
+  tableElement: TTableElement;
   tableRef: React.RefObject<HTMLTableElement | null>;
   wrapperRef: React.RefObject<HTMLDivElement | null>;
 }) {
@@ -201,6 +201,20 @@ function useTableResizeController({
   const overrideColSize = useOverrideColSize();
   const overrideMarginLeft = useOverrideMarginLeft();
   const overrideRowSize = useOverrideRowSize();
+  const tableElementRef = React.useRef(tableElement);
+
+  React.useEffect(() => {
+    tableElementRef.current = tableElement;
+  }, [tableElement]);
+
+  // Resolve the table's path at commit time. The table element is memoized by
+  // Slate, so it does not re-render when a sibling block is inserted above it
+  // (e.g. an empty paragraph): a path captured during render goes stale and
+  // the resize would be written to the wrong node, making the column snap back.
+  const getTablePath = React.useCallback(
+    () => editor.api.findPath(tableElementRef.current),
+    [editor]
+  );
 
   React.useEffect(() => {
     effectiveColSizesRef.current = effectiveColSizes;
@@ -334,30 +348,31 @@ function useTableResizeController({
 
   const commitColSize = React.useCallback(
     (colIndex: number, width: number) => {
-      setTableColSize(editor, { colIndex, width }, { at: tablePath });
+      const at = getTablePath();
+      if (at) setTableColSize(editor, { colIndex, width }, { at });
       setTimeout(() => overrideColSize(colIndex, null), 0);
     },
-    [editor, overrideColSize, tablePath]
+    [editor, getTablePath, overrideColSize]
   );
 
   const commitRowSize = React.useCallback(
     (rowIndex: number, height: number) => {
-      setTableRowSize(editor, { height, rowIndex }, { at: tablePath });
+      const at = getTablePath();
+      if (at) setTableRowSize(editor, { height, rowIndex }, { at });
       setTimeout(() => overrideRowSize(rowIndex, null), 0);
     },
-    [editor, overrideRowSize, tablePath]
+    [editor, getTablePath, overrideRowSize]
   );
 
   const commitMarginLeft = React.useCallback(
     (nextMarginLeft: number) => {
-      setTableMarginLeft(
-        editor,
-        { marginLeft: nextMarginLeft },
-        { at: tablePath }
-      );
+      const at = getTablePath();
+      if (at) {
+        setTableMarginLeft(editor, { marginLeft: nextMarginLeft }, { at });
+      }
       setTimeout(() => overrideMarginLeft(null), 0);
     },
-    [editor, overrideMarginLeft, tablePath]
+    [editor, getTablePath, overrideMarginLeft]
   );
 
   const getColumnBoundaryOffset = React.useCallback(
@@ -626,9 +641,6 @@ export const TableElement = withHOC(
     const deferColumnResize =
       colSizes.length * props.element.children.length >
       TABLE_DEFERRED_COLUMN_RESIZE_CELL_COUNT;
-    const tablePath = useElementSelector(([, path]) => path, [], {
-      key: KEYS.table,
-    });
     const tableRef = React.useRef<HTMLTableElement>(null);
     const wrapperRef = React.useRef<HTMLDivElement>(null);
     useTableSelectionDom(tableRef);
@@ -638,7 +650,7 @@ export const TableElement = withHOC(
       dragIndicatorRef,
       hoverIndicatorRef,
       marginLeft,
-      tablePath,
+      tableElement: props.element,
       tableRef,
       wrapperRef,
     });
@@ -822,6 +834,9 @@ export const TableElement = withHOC(
             onClose={(next) => {
               setExpanded(false);
               if (!next) return;
+              // Same stale-path issue as resizing: resolve it now.
+              const tablePath = editor.api.findPath(props.element);
+              if (!tablePath) return;
               editor.tf.withoutNormalizing(() => {
                 editor.tf.removeNodes({ at: tablePath });
                 editor.tf.insertNodes(next, { at: tablePath });
