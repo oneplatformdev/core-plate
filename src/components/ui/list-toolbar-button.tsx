@@ -63,6 +63,7 @@ export function BulletedListToolbarButton() {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent
+          className="w-max min-w-[260px] max-w-[92vw]"
           align={inOverflowMenu ? 'end' : 'start'}
           alignOffset={inOverflowMenu ? 0 : -32}
           side={inOverflowMenu ? 'left' : 'bottom'}
@@ -149,6 +150,7 @@ export function NumberedListToolbarButton() {
         </DropdownMenuTrigger>
 
         <DropdownMenuContent
+          className="w-max min-w-[260px] max-w-[92vw]"
           align={inOverflowMenu ? 'end' : 'start'}
           alignOffset={inOverflowMenu ? 0 : -32}
           side={inOverflowMenu ? 'left' : 'bottom'}

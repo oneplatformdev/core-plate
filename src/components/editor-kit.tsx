@@ -32,7 +32,7 @@ import { MediaKit } from '@/components/media-kit';
 import { MentionKit } from '@/components/mention-kit';
 import { SlashKit } from '@/components/slash-kit';
 import { SuggestionKit } from '@/components/suggestion-kit';
-import { TableKit } from '@/components/table-kit';
+import { TableKit, TableTabKit } from '@/components/table-kit';
 import { TocKit } from '@/components/toc-kit';
 import { ToggleKit } from '@/components/toggle-kit';
 
@@ -71,6 +71,7 @@ export const createEditorKit = (
 
   // Block Style
   ...ListKit,
+  ...TableTabKit,
   ...AlignKit,
   ...LineHeightKit,
 

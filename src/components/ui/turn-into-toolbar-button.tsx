@@ -8,17 +8,12 @@ import type { TElement } from 'platejs';
 import { DropdownMenuItemIndicator } from '@radix-ui/react-dropdown-menu';
 import {
   CheckIcon,
-  ChevronRightIcon,
-  Columns3Icon,
   FileCodeIcon,
   Heading1Icon,
   Heading2Icon,
   Heading3Icon,
   Heading4Icon,
-  ListIcon,
-  ListOrderedIcon,
   QuoteIcon,
-  SquareIcon,
 } from 'lucide-react';
 import { KEYS } from 'platejs';
 import { useEditorRef, useSelectionFragmentProp } from 'platejs/react';
@@ -35,6 +30,7 @@ import { getBlockType, setBlockType } from '@/components/transforms';
 import { ToolbarButton, ToolbarMenuGroup } from './toolbar';
 import { useToolbarOverflowMenu } from './toolbar-overflow-context';
 
+// Only what the block *is*: lists are made with the toolbar buttons, columns with Insert.
 function getTurnIntoItems(t: (key: any) => string) {
   return [
     { icon: null, label: t('text'), value: KEYS.p },
@@ -42,13 +38,8 @@ function getTurnIntoItems(t: (key: any) => string) {
     { icon: <Heading2Icon />, label: t('heading2'), value: 'h2' },
     { icon: <Heading3Icon />, label: t('heading3'), value: 'h3' },
     { icon: <Heading4Icon />, label: t('heading4'), value: 'h4' },
-    { icon: <ListIcon />, label: t('bulletedList'), value: KEYS.ul },
-    { icon: <ListOrderedIcon />, label: t('numberedList'), value: KEYS.ol },
-    { icon: <SquareIcon />, label: t('todoList'), value: KEYS.listTodo },
-    { icon: <ChevronRightIcon />, label: t('toggleList'), value: KEYS.toggle },
     { icon: <FileCodeIcon />, label: t('code'), value: KEYS.codeBlock },
     { icon: <QuoteIcon />, label: t('quote'), value: KEYS.blockquote },
-    { icon: <Columns3Icon />, label: t('threeColumns'), value: 'action_three_columns' },
   ];
 }
 
