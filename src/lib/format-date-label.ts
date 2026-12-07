@@ -1,43 +1,24 @@
 import { parseCanonicalDateValue } from '@platejs/date';
 
-type DateLocale = 'en' | 'uk';
+const pad = (value: number) => String(value).padStart(2, '0');
 
-type DateLabelMessages = {
-  today: string;
-  yesterday: string;
-  tomorrow: string;
-};
-
-const isSameCalendarDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
-
+/**
+ * Label of a date element: always the date itself as `31.12.2026`, never
+ * «Today» / «Yesterday» / «Tomorrow». `suffix` is the year mark of the
+ * interface language (the `dateSuffix` message, e.g. «р.»).
+ */
 export function formatDateLabel(
   value: { date?: string; rawDate?: string },
-  locale: DateLocale,
-  messages: DateLabelMessages,
-  now = new Date()
+  suffix = ''
 ) {
   if (value.rawDate) return value.rawDate;
   if (!value.date) return undefined;
 
   const parsed = parseCanonicalDateValue(value.date);
-  if (!parsed) return value.rawDate ?? value.date;
+  if (!parsed) return value.date;
 
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(today.getDate() + 1);
+  const day = pad(parsed.getDate());
+  const month = pad(parsed.getMonth() + 1);
 
-  if (isSameCalendarDay(parsed, today)) return messages.today;
-  if (isSameCalendarDay(parsed, yesterday)) return messages.yesterday;
-  if (isSameCalendarDay(parsed, tomorrow)) return messages.tomorrow;
-
-  return parsed.toLocaleDateString(locale === 'uk' ? 'uk-UA' : 'en-US', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  return `${day}.${month}.${parsed.getFullYear()}${suffix}`;
 }

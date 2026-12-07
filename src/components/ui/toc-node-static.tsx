@@ -18,10 +18,30 @@ const headingItemVariants = cva(
         1: 'pl-0.5',
         2: 'pl-[26px]',
         3: 'pl-[50px]',
+        4: 'pl-[74px]',
+        5: 'pl-[98px]',
+        6: 'pl-[122px]',
       },
     },
   }
 );
+
+// Static output has no editor to scroll with: find the heading in the page. Headings carry an
+// anchor `<span id>` of their element id; without an id, fall back to the heading with the same text.
+const scrollToHeading = (from: HTMLElement, item: Heading) => {
+  const root = from.closest('[data-slate-editor]') ?? document;
+  const anchor = item.id
+    ? root.querySelector<HTMLElement>(`[id="${item.id}"]`)
+    : null;
+  const heading =
+    anchor?.closest<HTMLElement>('h1,h2,h3,h4,h5,h6') ??
+    anchor ??
+    Array.from(
+      root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')
+    ).find((el) => el.textContent?.trim() === item.title.trim());
+
+  heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 export function TocElementStatic(props: SlateElementProps) {
   const { editor } = props;
@@ -33,11 +53,12 @@ export function TocElementStatic(props: SlateElementProps) {
         {headingList.length > 0 ? (
           headingList.map((item: Heading) => (
             <Button
-              key={item.title}
+              key={item.id ?? item.title}
               variant="ghost"
               className={headingItemVariants({
-                depth: item.depth as 1 | 2 | 3,
+                depth: item.depth as 1 | 2 | 3 | 4 | 5 | 6,
               })}
+              onClick={(event) => scrollToHeading(event.currentTarget, item)}
             >
               {item.title}
             </Button>
@@ -106,6 +127,9 @@ export function TocElementDocx(props: SlateElementProps) {
     1: '0',
     2: '24pt',
     3: '48pt',
+    4: '72pt',
+    5: '96pt',
+    6: '120pt',
   };
 
   return (

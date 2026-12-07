@@ -28,19 +28,15 @@ export const BlockListStatic: RenderStaticNodeWrapper = (props) => {
 };
 
 function List(props: SlateRenderElementProps) {
-  const { indent, listStart, listStyleType } = props.element as TListElement & {
-    indent?: number;
-  };
+  const { listStart, listStyleType } = props.element as TListElement;
   const { Li, Marker } = config[listStyleType] ?? {};
   const List = isOrderedList(props.element) ? 'ol' : 'ul';
-
-  // Apply margin-left for indent (24px per level) for DOCX export compatibility
-  const marginLeft = indent ? `${indent * 24}px` : undefined;
 
   return (
     <List
       className="relative m-0 p-0"
-      style={{ listStyleType, marginLeft }}
+      // The indent is already the margin of the block itself (indent plugin), as in the editor.
+      style={{ listStyleType }}
       start={listStart}
     >
       {Marker && <Marker {...props} />}

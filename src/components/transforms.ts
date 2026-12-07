@@ -60,8 +60,17 @@ const insertBlockMap: Record<
   [KEYS.listTodo]: insertList,
   [KEYS.ol]: insertList,
   [KEYS.ul]: insertList,
-  [ACTION_THREE_COLUMNS]: (editor) =>
-    insertColumnGroup(editor, { columns: 3, select: true }),
+  [ACTION_THREE_COLUMNS]: (editor) => {
+    insertColumnGroup(editor, { columns: 3, select: true });
+
+    // The cursor is left in the last column; columns are filled left to right.
+    const group = editor.api.above({ match: { type: KEYS.columnGroup } });
+    const start = group && editor.api.start(group[1]);
+
+    if (start) {
+      editor.tf.select(start);
+    }
+  },
   [KEYS.audio]: (editor) => insertAudioPlaceholder(editor, { select: true }),
   [KEYS.callout]: (editor) => insertCallout(editor, { select: true }),
   [KEYS.codeBlock]: (editor) => insertCodeBlock(editor, { select: true }),
@@ -116,6 +125,36 @@ const insertInlineMap: Record<
   [KEYS.link]: (editor) => triggerFloatingLink(editor, { focused: true }),
 };
 
+// A divider is a void block: nothing can be typed in it, so a paragraph is added
+// below and the cursor goes there. An empty block under the cursor is replaced.
+const insertDivider = (editor: PlateEditor, [node, path]: NodeEntry<TElement>) => {
+  const isReplaced = editor.api.isEmpty(node) && !editor.api.isVoid(node);
+  const insertPath = PathApi.next(path);
+
+  editor.tf.insertNodes(
+    [
+      editor.api.create.block({ type: KEYS.hr }),
+      editor.api.create.block({ type: KEYS.p }),
+    ],
+    { at: insertPath }
+  );
+
+  let paragraphPath = PathApi.next(insertPath);
+
+  if (isReplaced) {
+    editor.getApi(SuggestionPlugin).suggestion.withoutSuggestions(() => {
+      editor.tf.removeNodes({ at: path });
+    });
+    paragraphPath = insertPath;
+  }
+
+  const start = editor.api.start(paragraphPath);
+
+  if (start) {
+    editor.tf.select(start);
+  }
+};
+
 type InsertBlockOptions = {
   upsert?: boolean;
 };
@@ -139,6 +178,12 @@ export const insertBlock = (
     const isSameBlockType = type === currentBlockType;
 
     if (upsert && isCurrentBlockEmpty && isSameBlockType) {
+      return;
+    }
+
+    if (type === KEYS.hr) {
+      insertDivider(editor, block as NodeEntry<TElement>);
+
       return;
     }
 
@@ -240,6 +285,9 @@ export const setBlockType = (
 
     const setEntry = (entry: NodeEntry<TElement>) => {
       const [node, path] = entry;
+
+      // A selected divider stays a divider: changing its type would erase the line.
+      if (node.type === KEYS.hr) return;
 
       if (node[KEYS.listType]) {
         editor.tf.unsetNodes([KEYS.listType, 'indent'], { at: path });

@@ -37,15 +37,7 @@ export function DateElement(props: PlateElementProps<TDateElement>) {
       draggable
     >
       {element.date || element.rawDate ? (
-        formatDateLabel(
-          element,
-          locale,
-          {
-            today: t('today'),
-            tomorrow: t('tomorrow'),
-            yesterday: t('yesterday'),
-          }
-        )
+        formatDateLabel(element, t('dateSuffix'))
       ) : (
         <span>{t('pickDate')}</span>
       )}

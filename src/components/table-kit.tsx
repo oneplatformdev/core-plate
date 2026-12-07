@@ -6,8 +6,9 @@ import {
   TablePlugin,
   TableRowPlugin,
 } from '@platejs/table/react';
-import { KEYS } from 'platejs';
-import type { Descendant } from 'platejs';
+import { createPlatePlugin } from 'platejs/react';
+import { KEYS, PathApi } from 'platejs';
+import type { Descendant, Path } from 'platejs';
 
 import {
   TableCellElement,
@@ -80,3 +81,50 @@ export const TableKit = [
       }))
     : plugin,
 );
+
+// Tab / Shift+Tab move between cells. The indent plugin handles Tab for the paragraph in the cell
+// first, so this plugin has to sit after it in the kit order (outermost override).
+export const TableTabPlugin = createPlatePlugin({ key: 'tableTab' }).overrideEditor(
+  ({ editor, tf: { tab } }) => ({
+    transforms: {
+      tab(options: { reverse: boolean }) {
+        const cell = editor.api.above({
+          match: { type: [KEYS.td, KEYS.th] },
+        });
+
+        if (!cell) return tab(options);
+
+        const [, cellPath] = cell;
+        const rowPath = PathApi.parent(cellPath);
+        let targetPath: Path | undefined;
+
+        if (options.reverse) {
+          if (PathApi.hasPrevious(cellPath)) {
+            targetPath = PathApi.previous(cellPath);
+          } else if (PathApi.hasPrevious(rowPath)) {
+            const previousRow = editor.api.node(PathApi.previous(rowPath)!);
+            const cells = (previousRow?.[0] as { children?: unknown[] } | undefined)
+              ?.children;
+
+            if (previousRow && cells?.length) {
+              targetPath = [...previousRow[1], cells.length - 1];
+            }
+          }
+        } else if (editor.api.node(PathApi.next(cellPath))) {
+          targetPath = PathApi.next(cellPath);
+        } else {
+          const nextRow = editor.api.node(PathApi.next(rowPath));
+
+          if (nextRow) targetPath = [...nextRow[1], 0];
+        }
+
+        // The first / last cell of the table: stay put, never indent the paragraph.
+        if (targetPath) editor.tf.select(targetPath);
+
+        return true;
+      },
+    },
+  })
+);
+
+export const TableTabKit = [TableTabPlugin];
