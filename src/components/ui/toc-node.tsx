@@ -6,7 +6,8 @@ import type { PlateElementProps } from 'platejs/react';
 
 import { useTocElement, useTocElementState } from '@platejs/toc/react';
 import { cva } from 'class-variance-authority';
-import { PlateElement } from 'platejs/react';
+import { NodeApi } from 'platejs';
+import { PlateElement, useEditorRef } from 'platejs/react';
 
 import { Button } from '@/components/ui/button';
 import { usePlateI18n } from '@/i18n/provider';
@@ -31,8 +32,13 @@ const headingItemVariants = cva(
   }
 );
 
+// The page may scroll in a container of the host app, not in the one the toc plugin knows (its own
+// container or the window): the heading itself is scrolled into view, whatever scrolls.
+const SCROLL_MARGIN_TOP = '72px';
+
 export function TocElement(props: PlateElementProps) {
   const { t } = usePlateI18n();
+  const editor = useEditorRef();
   const state = useTocElementState();
   const { props: btnProps } = useTocElement(state);
   const { activeContentId, headingList } = state;
@@ -49,7 +55,21 @@ export function TocElement(props: PlateElementProps) {
                 active: item.id === activeContentId,
                 depth: item.depth as 1 | 2 | 3 | 4 | 5 | 6,
               })}
-              onClick={(e) => btnProps.onClick(e, item, 'smooth')}
+              onClick={(e) => {
+                btnProps.onClick(e, item, 'instant');
+
+                const node = NodeApi.get(editor, item.path);
+                const el = node ? editor.api.toDOMNode(node) : undefined;
+
+                if (!el) return;
+                // keeps the heading out from under a sticky toolbar
+                const previous = el.style.scrollMarginTop;
+                el.style.scrollMarginTop = SCROLL_MARGIN_TOP;
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                window.setTimeout(() => {
+                  el.style.scrollMarginTop = previous;
+                }, 1000);
+              }}
               aria-current={
                 item.id === activeContentId ? 'location' : undefined
               }
